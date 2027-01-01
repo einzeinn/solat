@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Jadwal Solat",
+    "slug": "jadwal-solat",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "ios": { "bundleIdentifier": "com.quiiplle.jadwalsolat" },
+    "android": {
+      "package": "com.quiiplle.jadwalsolat",
+      "permissions": ["SCHEDULE_EXACT_ALARM", "USE_EXACT_ALARM"]
+    },
+    "plugins": [
+      "expo-background-task",
+      ["expo-location", { "locationWhenInUsePermission": "Lokasi dipakai untuk menghitung jadwal solat." }],
+      ["expo-notifications", { "sounds": ["./assets/adzan.wav", "./assets/adzan_subuh.wav"] }]
+    ]
+  }
+}
