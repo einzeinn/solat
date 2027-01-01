@@ -13,6 +13,11 @@
       "expo-background-task",
       ["expo-location", { "locationWhenInUsePermission": "Lokasi dipakai untuk menghitung jadwal solat." }],
       ["expo-notifications", { "sounds": ["./assets/adzan.wav", "./assets/adzan_subuh.wav"] }]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "2ce33ccc-f8bb-43c0-b536-9f3c248ac11d"
+      }
+    }
   }
 }
