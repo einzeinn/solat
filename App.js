@@ -3,7 +3,7 @@ import { AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { StatusBar } from 'expo-status-bar';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { scheduleAdzan, timesFor } from './prayer';
+import { scheduleAdzan, sendTestNotification, timesFor } from './prayer';
 import { registerBackground } from './background';
 
 const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -23,6 +23,8 @@ function countdown(ms) {
 export default function App() {
   const [place, setPlace] = useState(null);
   const [message, setMessage] = useState('Mencari lokasi…');
+  const [notificationInfo, setNotificationInfo] = useState('');
+  const [testing, setTesting] = useState(false);
   const [now, setNow] = useState(new Date());
   const busy = useRef(false);
 
@@ -48,17 +50,32 @@ export default function App() {
         return;
       }
       setPlace(next);
-      const ok = await scheduleAdzan(next);
+      const result = await scheduleAdzan(next);
+      setNotificationInfo(`Jadwal tersimpan di Android: ${result.scheduled} notifikasi`);
       setMessage(
-        !ok ? 'Izin notifikasi ditolak. Aktifkan di Pengaturan agar adzan berbunyi.'
+        !result.granted ? 'Izin notifikasi ditolak. Aktifkan di Pengaturan agar adzan berbunyi.'
           : usedCache ? 'Memakai lokasi terakhir yang tersimpan.' : ''
       );
     } catch (e) {
       setMessage(`Gagal memuat jadwal: ${e.message}`);
+      setNotificationInfo('Status penjadwalan tidak dapat dibaca.');
     } finally {
       busy.current = false;
     }
   }, []);
+
+  const testNotification = useCallback(async () => {
+    if (testing) return;
+    setTesting(true);
+    try {
+      await sendTestNotification();
+      setMessage('Notifikasi tes dijadwalkan. Seharusnya muncul sekitar 5 detik lagi.');
+    } catch (e) {
+      setMessage(`Tes notifikasi gagal: ${e.message}`);
+    } finally {
+      setTesting(false);
+    }
+  }, [testing]);
 
   useEffect(() => {
     refresh();
@@ -92,9 +109,13 @@ export default function App() {
           ))}
         </>
       )}
+      {!!notificationInfo && <Text style={s.info}>{notificationInfo}</Text>}
       {!!message && <Text style={s.message}>{message}</Text>}
-      <Pressable style={s.button} onPress={refresh} accessibilityRole="button">
-        <Text style={s.buttonText}>Perbarui lokasi</Text>
+      <Pressable style={s.button} onPress={testNotification} accessibilityRole="button" disabled={testing}>
+        <Text style={s.buttonText}>{testing ? 'Menjadwalkan tes…' : 'Tes notifikasi (5 detik)'}</Text>
+      </Pressable>
+      <Pressable style={s.button} onPress={refresh} accessibilityRole="button" disabled={busy.current}>
+        <Text style={s.buttonText}>Perbarui lokasi & jadwal</Text>
       </Pressable>
     </ScrollView>
   );
@@ -111,7 +132,8 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', padding: 16, borderRadius: 12 },
   active: { backgroundColor: '#3A428A' },
   rowText: { color: '#FFFFFF', fontSize: 18, fontVariant: ['tabular-nums'] },
-  message: { color: '#FFC98B', marginTop: 16, fontSize: 15 },
-  button: { marginTop: 24, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#7C86D9', alignItems: 'center' },
+  info: { color: '#B9C0F0', marginTop: 18, fontSize: 14, textAlign: 'center' },
+  message: { color: '#FFC98B', marginTop: 10, fontSize: 15, textAlign: 'center' },
+  button: { marginTop: 14, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#7C86D9', alignItems: 'center' },
   buttonText: { color: '#FFFFFF', fontSize: 16 },
 });
