@@ -284,7 +284,7 @@ const s = StyleSheet.create({
   tabGlyphActive: { color: '#FFFFFF' },
   tabLabel: { color: '#777771', fontSize: 10, fontWeight: '600', marginTop: 2 },
   tabLabelActive: { color: '#FFFFFF' },
-  placeholderWrap: { flex: 1, justifyContent: 'center', paddingTop: 65 },
+  placeholderWrap: { minHeight: 340, justifyContent: 'center', paddingTop: 32, paddingBottom: 24 },
   placeholderCard: { backgroundColor: '#FFFFFF', borderRadius: 26, borderWidth: 1, borderColor: '#ECECE8', padding: 25, alignItems: 'center' },
   placeholderSymbol: { width: 70, height: 70, borderRadius: 24, backgroundColor: '#F2F2EE', alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
   placeholderGlyph: { color: '#171717', fontSize: 34 },
