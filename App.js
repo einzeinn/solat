@@ -39,18 +39,46 @@ function Header({ eyebrow, title, subtitle }) {
   );
 }
 
+const FATIHAH = [
+  { arabic: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ', id: 'Dengan nama Allah Yang Maha Pengasih lagi Maha Penyayang.', en: 'In the name of Allah, the Entirely Merciful, the Especially Merciful.' },
+  { arabic: 'اَلْحَمْدُ لِلّٰهِ رَبِّ الْعٰلَمِيْنَۙ', id: 'Segala puji bagi Allah, Tuhan semesta alam.', en: '[All] praise is [due] to Allah, Lord of the worlds.' },
+  { arabic: 'الرَّحْمٰنِ الرَّحِيْمِۙ', id: 'Yang Maha Pengasih lagi Maha Penyayang,', en: 'The Entirely Merciful, the Especially Merciful,' },
+  { arabic: 'مٰلِكِ يَوْمِ الدِّيْنِۗ', id: 'Pemilik hari Pembalasan.', en: 'Sovereign of the Day of Recompense.' },
+  { arabic: 'اِيَّاكَ نَعْبُدُ وَاِيَّاكَ نَسْتَعِيْنُۗ', id: 'Hanya kepada Engkaulah kami menyembah dan hanya kepada Engkaulah kami memohon pertolongan.', en: 'It is You we worship and You we ask for help.' },
+  { arabic: 'اِهْدِنَا الصِّرَاطَ الْمُسْتَقِيْمَۙ', id: 'Bimbinglah kami ke jalan yang lurus,', en: 'Guide us to the straight path.' },
+  { arabic: 'صِرَاطَ الَّذِيْنَ اَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوْبِ عَلَيْهِمْ وَلَا الضَّاۤلِّيْنَ ࣖ', id: '(Yaitu) jalan orang-orang yang telah Engkau beri nikmat, bukan (jalan) mereka yang dimurkai dan bukan (pula jalan) mereka yang sesat.', en: 'The path of those upon whom You have bestowed favor, not of those who have evoked anger or of those who are astray.' },
+];
+
 function PlaceholderPage({ kind }) {
-  const isQuran = kind === 'quran';
+  if (kind === 'quran') {
+    return (
+      <View style={s.quranPage}>
+        <View style={s.surahHeading}>
+          <Text style={s.surahEyebrow}>SURAH 01 · MAKKIYAH · 7 AYAT</Text>
+          <Text style={s.surahName}>الفاتحة</Text>
+          <Text style={s.surahTitle}>Al-Fatihah</Text>
+          <Text style={s.surahSubtitle}>Pembuka</Text>
+        </View>
+        {FATIHAH.map((verse, index) => (
+          <View key={index} style={s.verseCard}>
+            <View style={s.verseNumber}><Text style={s.verseNumberText}>{index + 1}</Text></View>
+            <Text style={s.verseArabic}>{verse.arabic}</Text>
+            <Text style={s.translationLabel}>INDONESIA</Text>
+            <Text style={s.translationText}>{verse.id}</Text>
+            <Text style={s.translationLabel}>ENGLISH · SAHEEH INTERNATIONAL</Text>
+            <Text style={s.translationText}>{verse.en}</Text>
+          </View>
+        ))}
+        <Text style={s.sourceNote}>Teks Arab dan terjemahan Indonesia: Al-Qur’an Digital Kemenag RI. Terjemahan Inggris: Saheeh International. Periksa kembali sumber dan ketentuan penggunaan sebelum rilis publik.</Text>
+      </View>
+    );
+  }
   return (
     <View style={s.placeholderWrap}>
       <View style={s.placeholderCard}>
-        <View style={s.placeholderSymbol}><Text style={s.placeholderGlyph}>{isQuran ? '۞' : '▤'}</Text></View>
-        <Text style={s.placeholderTitle}>{isQuran ? "Al-Qur'an" : 'Bacaan Ibadah'}</Text>
-        <Text style={s.placeholderText}>
-          {isQuran
-            ? 'Baca Al-Qur’an dengan teks Uthmanic Hafs, terjemahan Indonesia dan English.'
-            : 'Kumpulan panduan wudhu, bacaan salat, dzikir, dan doa sehari-hari.'}
-        </Text>
+        <View style={s.placeholderSymbol}><Text style={s.placeholderGlyph}>▤</Text></View>
+        <Text style={s.placeholderTitle}>Bacaan Ibadah</Text>
+        <Text style={s.placeholderText}>Kumpulan panduan wudhu, bacaan salat, dzikir, dan doa sehari-hari.</Text>
         <View style={s.comingSoon}><Text style={s.comingSoonText}>SEGERA HADIR</Text></View>
       </View>
     </View>
@@ -284,6 +312,19 @@ const s = StyleSheet.create({
   tabGlyphActive: { color: '#FFFFFF' },
   tabLabel: { color: '#777771', fontSize: 10, fontWeight: '600', marginTop: 2 },
   tabLabelActive: { color: '#FFFFFF' },
+  quranPage: { paddingTop: 4, paddingBottom: 24 },
+  surahHeading: { backgroundColor: '#171717', borderRadius: 22, padding: 22, alignItems: 'center', marginBottom: 14 },
+  surahEyebrow: { color: '#BDBDB6', fontSize: 9, fontWeight: '700', letterSpacing: 1.2 },
+  surahName: { color: '#FFFFFF', fontSize: 34, marginTop: 12, marginBottom: 3 },
+  surahTitle: { color: '#FFFFFF', fontSize: 20, fontWeight: '700' },
+  surahSubtitle: { color: '#BDBDB6', fontSize: 12, marginTop: 3 },
+  verseCard: { backgroundColor: '#FFFFFF', borderRadius: 19, borderWidth: 1, borderColor: '#ECECE8', padding: 18, marginBottom: 11 },
+  verseNumber: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#F1F1ED', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  verseNumberText: { color: '#171717', fontSize: 12, fontWeight: '700' },
+  verseArabic: { color: '#171717', fontSize: 27, lineHeight: 54, textAlign: 'right', writingDirection: 'rtl', marginBottom: 13 },
+  translationLabel: { color: '#85857D', fontSize: 9, fontWeight: '700', letterSpacing: 1, marginTop: 9, marginBottom: 4 },
+  translationText: { color: '#343430', fontSize: 13, lineHeight: 21 },
+  sourceNote: { color: '#777771', fontSize: 10, lineHeight: 16, marginTop: 5, paddingHorizontal: 3 },
   placeholderWrap: { minHeight: 340, justifyContent: 'center', paddingTop: 32, paddingBottom: 24 },
   placeholderCard: { backgroundColor: '#FFFFFF', borderRadius: 26, borderWidth: 1, borderColor: '#ECECE8', padding: 25, alignItems: 'center' },
   placeholderSymbol: { width: 70, height: 70, borderRadius: 24, backgroundColor: '#F2F2EE', alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
