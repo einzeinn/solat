@@ -16,8 +16,45 @@ function nextPrayer(coords, now) {
 }
 
 function countdown(ms) {
-  const m = Math.ceil(ms / 60000);
+  const m = Math.max(0, Math.ceil(ms / 60000));
   return m >= 60 ? `${Math.floor(m / 60)} jam ${m % 60} menit lagi` : `${m} menit lagi`;
+}
+
+const TABS = [
+  { key: 'schedule', label: 'Jadwal', glyph: '◷' },
+  { key: 'quran', label: "Al-Qur'an", glyph: '۞' },
+  { key: 'readings', label: 'Bacaan', glyph: '▤' },
+];
+
+function Header({ eyebrow, title, subtitle }) {
+  return (
+    <View style={s.header}>
+      <View style={s.brandMark}><Text style={s.brandGlyph}>✦</Text></View>
+      <View style={s.headerCopy}>
+        <Text style={s.eyebrow}>{eyebrow}</Text>
+        <Text style={s.pageTitle}>{title}</Text>
+        {!!subtitle && <Text style={s.subtitle}>{subtitle}</Text>}
+      </View>
+    </View>
+  );
+}
+
+function PlaceholderPage({ kind }) {
+  const isQuran = kind === 'quran';
+  return (
+    <View style={s.placeholderWrap}>
+      <View style={s.placeholderCard}>
+        <View style={s.placeholderSymbol}><Text style={s.placeholderGlyph}>{isQuran ? '۞' : '▤'}</Text></View>
+        <Text style={s.placeholderTitle}>{isQuran ? "Al-Qur'an" : 'Bacaan Ibadah'}</Text>
+        <Text style={s.placeholderText}>
+          {isQuran
+            ? 'Baca Al-Qur’an dengan teks Uthmanic Hafs, terjemahan Indonesia dan English.'
+            : 'Kumpulan panduan wudhu, bacaan salat, dzikir, dan doa sehari-hari.'}
+        </Text>
+        <View style={s.comingSoon}><Text style={s.comingSoonText}>SEGERA HADIR</Text></View>
+      </View>
+    </View>
+  );
 }
 
 export default function App() {
@@ -26,6 +63,7 @@ export default function App() {
   const [notificationInfo, setNotificationInfo] = useState('');
   const [testing, setTesting] = useState(false);
   const [now, setNow] = useState(new Date());
+  const [activeTab, setActiveTab] = useState('schedule');
   const busy = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -81,59 +119,177 @@ export default function App() {
     refresh();
     registerBackground().catch(() => {});
     const timer = setInterval(() => setNow(new Date()), 15000);
-    const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') { setNow(new Date()); refresh(); }
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') { setNow(new Date()); refresh(); }
     });
     return () => { clearInterval(timer); sub.remove(); };
   }, [refresh]);
 
   const next = place && nextPrayer(place, now);
+  const isSchedule = activeTab === 'schedule';
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.content}>
-      <StatusBar style="light" />
-      {place && (
-        <>
-          <Text style={s.city}>{place.city}</Text>
-          <Text style={s.date}>{now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
-          <View style={s.hero}>
-            <Text style={s.heroName}>{next.name}</Text>
-            <Text style={s.heroTime}>{hhmm(next.time)}</Text>
-            <Text style={s.heroName}>{countdown(next.time - now)}</Text>
-          </View>
-          {timesFor(place, now).map((p) => (
-            <View key={p.key} style={[s.row, p.time.getTime() === next.time.getTime() && s.active]}>
-              <Text style={s.rowText}>{p.name}</Text>
-              <Text style={s.rowText}>{hhmm(p.time)}</Text>
+    <View style={s.screen}>
+      <StatusBar style="dark" />
+      <ScrollView
+        style={s.scroll}
+        contentContainerStyle={s.content}
+        showsVerticalScrollIndicator={false}
+      >
+        {isSchedule ? (
+          <>
+            <Header
+              eyebrow="ASSALAMUALAIKUM"
+              title="Jadwal Solat"
+              subtitle={place?.city || 'Menyiapkan lokasi…'}
+            />
+            <View style={s.dateLine}>
+              <Text style={s.dateText}>{now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
+              <View style={s.liveDot} />
+              <Text style={s.liveText}>WAKTU LOKAL</Text>
             </View>
-          ))}
-        </>
-      )}
-      {!!notificationInfo && <Text style={s.info}>{notificationInfo}</Text>}
-      {!!message && <Text style={s.message}>{message}</Text>}
-      <Pressable style={s.button} onPress={testNotification} accessibilityRole="button" disabled={testing}>
-        <Text style={s.buttonText}>{testing ? 'Menjadwalkan tes…' : 'Tes notifikasi (5 detik)'}</Text>
-      </Pressable>
-      <Pressable style={s.button} onPress={refresh} accessibilityRole="button" disabled={busy.current}>
-        <Text style={s.buttonText}>Perbarui lokasi & jadwal</Text>
-      </Pressable>
-    </ScrollView>
+
+            <View style={s.hero}>
+              <View style={s.heroTop}>
+                <Text style={s.heroLabel}>WAKTU SOLAT BERIKUTNYA</Text>
+                <Text style={s.heroMoon}>☾</Text>
+              </View>
+              <Text style={s.heroName}>{next?.name || 'Memuat jadwal'}</Text>
+              <Text style={s.heroTime}>{next ? hhmm(next.time) : '--:--'}</Text>
+              <View style={s.heroBottom}>
+                <Text style={s.heroCountdown}>{next ? countdown(next.time - now) : 'Menunggu lokasi GPS'}</Text>
+                <Text style={s.heroZone}>WIB</Text>
+              </View>
+            </View>
+
+            <View style={s.sectionHeading}>
+              <Text style={s.sectionTitle}>Hari ini</Text>
+              <Text style={s.sectionHint}>5 waktu solat</Text>
+            </View>
+            <View style={s.prayerCard}>
+              {place ? timesFor(place, now).map((prayer, index) => {
+                const isNext = next && prayer.time.getTime() === next.time.getTime();
+                return (
+                  <View key={prayer.key} style={[s.prayerRow, index === 4 && s.lastPrayerRow, isNext && s.nextPrayerRow]}>
+                    <View style={s.prayerNameWrap}>
+                      <View style={[s.prayerDot, isNext && s.prayerDotActive]} />
+                      <Text style={[s.prayerName, isNext && s.prayerNameActive]}>{prayer.name}</Text>
+                      {isNext && <Text style={s.nextTag}>SELANJUTNYA</Text>}
+                    </View>
+                    <Text style={[s.prayerTime, isNext && s.prayerTimeActive]}>{hhmm(prayer.time)}</Text>
+                  </View>
+                );
+              }) : (
+                <View style={s.emptySchedule}><Text style={s.emptyText}>Jadwal akan tampil setelah lokasi ditemukan.</Text></View>
+              )}
+            </View>
+
+            {!!notificationInfo && <Text style={s.info}>{notificationInfo}</Text>}
+            {!!message && <Text style={s.message}>{message}</Text>}
+
+            <View style={s.actions}>
+              <Pressable style={s.primaryButton} onPress={refresh} accessibilityRole="button">
+                <Text style={s.primaryButtonText}>Perbarui lokasi & jadwal</Text>
+              </Pressable>
+              <Pressable style={s.secondaryButton} onPress={testNotification} accessibilityRole="button" disabled={testing}>
+                <Text style={s.secondaryButtonText}>{testing ? 'Menjadwalkan tes…' : 'Tes notifikasi'}</Text>
+              </Pressable>
+            </View>
+          </>
+        ) : (
+          <>
+            <Header
+              eyebrow="PANDUAN IBADAH HARIAN"
+              title={isQuran ? "Al-Qur'an" : 'Bacaan Ibadah'}
+              subtitle={isQuran ? 'Baca, pahami, dan tadabburi.' : 'Bekal ibadah sehari-hari.'}
+            />
+            <PlaceholderPage kind={activeTab} />
+          </>
+        )}
+      </ScrollView>
+
+      <View style={s.bottomDock}>
+        {TABS.map((tab) => {
+          const active = activeTab === tab.key;
+          return (
+            <Pressable
+              key={tab.key}
+              onPress={() => setActiveTab(tab.key)}
+              style={[s.tabButton, active && s.tabButtonActive]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={[s.tabGlyph, active && s.tabGlyphActive]}>{tab.glyph}</Text>
+              <Text style={[s.tabLabel, active && s.tabLabelActive]}>{tab.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#1B2150' },
-  content: { padding: 24, paddingTop: 64 },
-  city: { color: '#FFFFFF', fontSize: 28, fontWeight: '700' },
-  date: { color: '#B9C0F0', fontSize: 16, marginTop: 4 },
-  hero: { alignItems: 'center', paddingVertical: 40 },
-  heroName: { color: '#FFC98B', fontSize: 18 },
-  heroTime: { color: '#FFFFFF', fontSize: 80, fontWeight: '200', fontVariant: ['tabular-nums'] },
-  row: { flexDirection: 'row', justifyContent: 'space-between', padding: 16, borderRadius: 12 },
-  active: { backgroundColor: '#3A428A' },
-  rowText: { color: '#FFFFFF', fontSize: 18, fontVariant: ['tabular-nums'] },
-  info: { color: '#B9C0F0', marginTop: 18, fontSize: 14, textAlign: 'center' },
-  message: { color: '#FFC98B', marginTop: 10, fontSize: 15, textAlign: 'center' },
-  button: { marginTop: 14, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#7C86D9', alignItems: 'center' },
-  buttonText: { color: '#FFFFFF', fontSize: 16 },
+  screen: { flex: 1, backgroundColor: '#F6F6F3' },
+  scroll: { flex: 1 },
+  content: { paddingHorizontal: 22, paddingTop: 58, paddingBottom: 124 },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 28 },
+  brandMark: { width: 48, height: 48, borderRadius: 17, backgroundColor: '#171717', alignItems: 'center', justifyContent: 'center', marginRight: 13 },
+  brandGlyph: { color: '#FFFFFF', fontSize: 26, lineHeight: 30 },
+  headerCopy: { flex: 1 },
+  eyebrow: { color: '#777771', fontSize: 10, fontWeight: '700', letterSpacing: 1.7, marginBottom: 4 },
+  pageTitle: { color: '#171717', fontSize: 25, fontWeight: '700', letterSpacing: -0.7 },
+  subtitle: { color: '#777771', fontSize: 13, marginTop: 3 },
+  dateLine: { flexDirection: 'row', alignItems: 'center', marginBottom: 15 },
+  dateText: { color: '#686862', fontSize: 13, textTransform: 'capitalize' },
+  liveDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#171717', marginLeft: 10, marginRight: 5 },
+  liveText: { color: '#8A8A83', fontSize: 9, fontWeight: '700', letterSpacing: 1 },
+  hero: { backgroundColor: '#171717', borderRadius: 27, paddingHorizontal: 23, paddingTop: 21, paddingBottom: 19, marginBottom: 27 },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  heroLabel: { color: '#A8A8A1', fontSize: 10, fontWeight: '700', letterSpacing: 1.4 },
+  heroMoon: { color: '#FFFFFF', fontSize: 22 },
+  heroName: { color: '#FFFFFF', fontSize: 19, fontWeight: '500', marginTop: 18 },
+  heroTime: { color: '#FFFFFF', fontSize: 57, fontWeight: '300', letterSpacing: -2, fontVariant: ['tabular-nums'], marginTop: 1 },
+  heroBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 5 },
+  heroCountdown: { color: '#C8C8C2', fontSize: 12 },
+  heroZone: { color: '#A8A8A1', fontSize: 10, fontWeight: '700', letterSpacing: 1 },
+  sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  sectionTitle: { color: '#171717', fontSize: 17, fontWeight: '700' },
+  sectionHint: { color: '#8A8A83', fontSize: 11 },
+  prayerCard: { backgroundColor: '#FFFFFF', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 5, borderWidth: 1, borderColor: '#ECECE8' },
+  prayerRow: { minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#EEEEEA', paddingHorizontal: 5 },
+  lastPrayerRow: { borderBottomWidth: 0 },
+  nextPrayerRow: { backgroundColor: '#F5F5F1', borderRadius: 13, borderBottomWidth: 0, marginVertical: 4, paddingHorizontal: 10 },
+  prayerNameWrap: { flexDirection: 'row', alignItems: 'center' },
+  prayerDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#D2D2CC', marginRight: 11 },
+  prayerDotActive: { backgroundColor: '#171717' },
+  prayerName: { color: '#62625D', fontSize: 15 },
+  prayerNameActive: { color: '#171717', fontWeight: '700' },
+  nextTag: { color: '#777771', fontSize: 8, fontWeight: '700', letterSpacing: 0.7, marginLeft: 8 },
+  prayerTime: { color: '#343430', fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  prayerTimeActive: { color: '#111111' },
+  emptySchedule: { padding: 20 },
+  emptyText: { color: '#777771', fontSize: 13, textAlign: 'center' },
+  info: { color: '#777771', marginTop: 15, fontSize: 11, textAlign: 'center' },
+  message: { color: '#55554F', marginTop: 8, fontSize: 12, textAlign: 'center', lineHeight: 18 },
+  actions: { flexDirection: 'row', alignItems: 'center', marginTop: 17, gap: 9 },
+  primaryButton: { flex: 1, backgroundColor: '#171717', borderRadius: 15, paddingVertical: 15, alignItems: 'center' },
+  primaryButtonText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
+  secondaryButton: { borderRadius: 15, paddingVertical: 14, paddingHorizontal: 14, borderWidth: 1, borderColor: '#DADAD4' },
+  secondaryButtonText: { color: '#33332F', fontSize: 12, fontWeight: '600' },
+  bottomDock: { position: 'absolute', left: 22, right: 22, bottom: 16, minHeight: 68, borderRadius: 23, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E9E9E4', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingHorizontal: 8, elevation: 9, shadowColor: '#000000', shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 5 } },
+  tabButton: { flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 17, marginHorizontal: 3 },
+  tabButtonActive: { backgroundColor: '#171717' },
+  tabGlyph: { color: '#777771', fontSize: 19, lineHeight: 23 },
+  tabGlyphActive: { color: '#FFFFFF' },
+  tabLabel: { color: '#777771', fontSize: 10, fontWeight: '600', marginTop: 2 },
+  tabLabelActive: { color: '#FFFFFF' },
+  placeholderWrap: { flex: 1, justifyContent: 'center', paddingTop: 65 },
+  placeholderCard: { backgroundColor: '#FFFFFF', borderRadius: 26, borderWidth: 1, borderColor: '#ECECE8', padding: 25, alignItems: 'center' },
+  placeholderSymbol: { width: 70, height: 70, borderRadius: 24, backgroundColor: '#F2F2EE', alignItems: 'center', justifyContent: 'center', marginBottom: 18 },
+  placeholderGlyph: { color: '#171717', fontSize: 34 },
+  placeholderTitle: { color: '#171717', fontSize: 21, fontWeight: '700' },
+  placeholderText: { color: '#777771', fontSize: 13, lineHeight: 20, textAlign: 'center', marginTop: 9 },
+  comingSoon: { marginTop: 20, backgroundColor: '#F2F2EE', borderRadius: 30, paddingHorizontal: 15, paddingVertical: 8 },
+  comingSoonText: { color: '#55554F', fontSize: 9, fontWeight: '700', letterSpacing: 1.2 },
 });
