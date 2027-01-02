@@ -3,9 +3,8 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 export const NAMES = { fajr: 'Subuh', dhuhr: 'Dzuhur', asr: 'Ashar', maghrib: 'Maghrib', isha: 'Isya' };
-const DAYS = 10; // 50 notifikasi, di bawah batas 64 milik iOS
+const DAYS = 10;
 
-// Pendekatan parameter Kemenag RI. Cocokkan dengan jadwal resmi kotamu.
 function params() {
   const p = CalculationMethod.Other();
   p.fajrAngle = 20;
@@ -32,18 +31,24 @@ Notifications.setNotificationHandler({
 const soundFor = (key) => (key === 'fajr' ? 'adzan_subuh.wav' : 'adzan.wav');
 const channelFor = (key) => (key === 'fajr' ? 'adzan-subuh' : 'adzan');
 
+async function ensureChannels() {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync('adzan-subuh', {
+    name: 'Adzan Subuh',
+    importance: Notifications.AndroidImportance.MAX,
+    sound: 'adzan_subuh.wav',
+  });
+  await Notifications.setNotificationChannelAsync('adzan', {
+    name: 'Adzan',
+    importance: Notifications.AndroidImportance.MAX,
+    sound: 'adzan.wav',
+  });
+}
+
 export async function scheduleAdzan(coords) {
-  if (Platform.OS === 'android') {
-    for (const key of ['fajr', 'dhuhr']) {
-      await Notifications.setNotificationChannelAsync(channelFor(key), {
-        name: key === 'fajr' ? 'Adzan Subuh' : 'Adzan',
-        importance: Notifications.AndroidImportance.MAX,
-        sound: soundFor(key),
-      });
-    }
-  }
+  await ensureChannels();
   const { granted } = await Notifications.requestPermissionsAsync();
-  if (!granted) return false;
+  if (!granted) return { granted: false, scheduled: 0 };
 
   await Notifications.cancelAllScheduledNotificationsAsync();
   const now = new Date();
@@ -65,5 +70,25 @@ export async function scheduleAdzan(coords) {
       });
     }
   }
-  return true;
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  return { granted: true, scheduled: scheduled.length };
+}
+
+export async function sendTestNotification() {
+  await ensureChannels();
+  const { granted } = await Notifications.requestPermissionsAsync();
+  if (!granted) throw new Error('Izin notifikasi belum diberikan.');
+  const date = new Date(Date.now() + 5000);
+  return Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'Tes notifikasi Jadwal Solat',
+      body: 'Jika pesan ini muncul, notifikasi aplikasi berhasil diterima.',
+      sound: 'adzan.wav',
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date,
+      channelId: 'adzan',
+    },
+  });
 }
